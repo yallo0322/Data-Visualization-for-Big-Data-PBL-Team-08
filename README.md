@@ -1,8 +1,19 @@
-# 매출의 크기가 아닌 구성: 서울 상권의 시간대·고객층 매출 집중도와 다음 분기 폐업률
+# Data-Visualization-for-Big-Data-PBL-Team-08
+
+This repository includes lab files and visualization projects for the Data Visualization for Big Data course
+
+[![Python](https://img.shields.io/badge/Python-3.10%2B-3776AB?logo=python&logoColor=white)](https://www.python.org/)
+[![Open in Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/yallo0322/Data-Visualization-for-Big-Data-PBL-Team-08/blob/main/notebooks/seoul_sales_structure_colab.ipynb)
+[![Data](https://img.shields.io/badge/Data-서울%20열린데이터광장-A11E4B)](https://data.seoul.go.kr/dataList/OA-15572/S/1/datasetView.do)
+[![Web Demo](https://img.shields.io/badge/Web%20Demo-열기-00AD9F)](https://soft-bonbon-b21a5e.netlify.app)
+
+---
+
+## 매출의 크기가 아닌 구성: 서울 상권의 시간대·고객층 매출 집중도와 다음 분기 폐업률
 
 *Not How Much but How: Time-of-Day and Customer-Age Concentration of Sales and Next-Quarter Business Closure in Seoul's Commercial Districts*
 
-서울시 상권분석서비스 공개 자료(2021~2025년)로 **매출이 어느 시간대와 어느 연령층에서 발생하는지**를 허핀달-허쉬만 지수(HHI)로 측정하고, 그 구조가 다음 분기 폐업률과 어떤 관계를 보이는지 분석한 코드입니다. 원본 ZIP을 넣고 실행하면 전처리, 변수 생성, 그림, 패널 분석, 결과 ZIP 생성까지 한 번에 끝납니다.
+서울시 상권분석서비스 공개 자료(2021–2025년)로 **매출이 어느 시간대와 어느 연령층에서 발생하는지**를 허핀달-허쉬만 지수(HHI)로 측정하고, 그 구조가 다음 분기 폐업률과 어떤 관계를 보이는지 분석한 코드입니다. 원본 ZIP을 넣고 실행하면 전처리, 변수 생성, 그림, 패널 분석, 결과 ZIP 생성까지 한 번에 끝납니다.
 
 - **웹 시연:** https://soft-bonbon-b21a5e.netlify.app
 - **연구진:** 민소윤, 정지효, 문지훈 (덕성여자대학교 데이터사이언스학과)
@@ -13,8 +24,8 @@
 | | 결과 |
 |---|---|
 | 표본 | 상권 1,496개 × 업종 63개 × 20개 분기, 270,963개 관측치 |
-| 시간대 집중도 | 5분위별 다음 분기 폐업률이 중간 구간(2.83~2.86%)에서 가장 낮고 양 끝(3.08~3.24%)에서 높은 U자형 |
-| 고정효과 회귀 | 5개 구조 지표 중 **고객층 집중도만 유의**: 1표준편차 증가 시 다음 분기 폐업률 +0.142%p (95% CI 0.075~0.209) |
+| 시간대 집중도 | 5분위별 다음 분기 폐업률이 중간 구간(2.83–2.86%)에서 가장 낮고 양 끝(3.08–3.24%)에서 높은 U자형 |
+| 고정효과 회귀 | 5개 구조 지표 중 **고객층 집중도만 유의**: 1표준편차 증가 시 다음 분기 폐업률 +0.142%p (95% CI 0.075–0.209) |
 | 해석 | 고객층이 원래 좁은 것이 아니라 **평소보다 좁아지는 것**이 위험 신호 |
 
 ![그림 1. 시간대 매출 집중도 5분위별 다음 분기 폐업률](figures/fig1_time_hhi_bins.png)
@@ -70,7 +81,7 @@ seoul-sales-structure/
 
 ## 데이터
 
-원본 데이터는 용량 때문에 저장소에 넣지 않았습니다. 서울 열린데이터광장에서 아래 두 자료의 **2021~2025년 연도별 ZIP 10개**를 내려받으세요. 자세한 파일 목록은 [`data/README.md`](data/README.md)에 있습니다.
+원본 데이터는 용량 때문에 저장소에 넣지 않았습니다. 서울 열린데이터광장에서 아래 두 자료의 **2021–2025년 연도별 ZIP 10개**를 내려받으세요. 자세한 파일 목록은 [`data/README.md`](data/README.md)에 있습니다.
 
 | 자료 | 링크 | 제공 |
 |---|---|---|
@@ -83,7 +94,7 @@ seoul-sales-structure/
 
 ### 코랩 (추천)
 
-1. `notebooks/seoul_sales_structure_colab.ipynb`를 코랩에서 엽니다.
+1. `notebooks/seoul_sales_structure_colab.ipynb`를 코랩에서 엽니다. 위의 **Open in Colab** 배지를 누르면 바로 열립니다.
 2. 위에서부터 셀을 차례로 실행합니다.
 3. 전체 분석 셀에서 파일 선택창이 뜨면 원본 ZIP 10개를 한꺼번에 선택합니다.
 4. 분석이 끝나면 결과 ZIP이 자동으로 내려받아집니다. 그림 1·2 셀은 논문용 그림을 다시 그린 뒤 `_v2.zip`을 내려받습니다.
@@ -121,7 +132,7 @@ python src/fig2_redesign.py
 |---|---|
 | 다음 분기 폐업률 | t+1분기에 관측된 원자료 폐업률(%) |
 | 시간대 집중도 | 6개 시간대(00–06, 06–11, 11–14, 14–17, 17–21, 21–24시) 매출 비중의 HHI = Σ sₖ² |
-| 고객층 집중도 | 6개 연령대(10대~60대 이상) 매출 비중의 HHI |
+| 고객층 집중도 | 6개 연령대(10대–60대 이상) 매출 비중의 HHI |
 | 매출 변동성 | 최근 연속 4개 분기 매출의 변동계수 |
 | 과열 신호 | 전년 동기 대비 점포 수 증가율에서 매출 증가율을 뺀 값(%p) |
 | 시간 구조 변화 | 전 분기 대비 시간대 매출 비중 분포의 젠슨-섀넌 발산 |
