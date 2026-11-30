@@ -1,0 +1,24 @@
+{
+  "seed": 42,
+  "dpi": 650,
+  "minimum_stores": 5,
+  "bootstraps": 400,
+  "prediction_horizon": 2,
+  "focus_industry": "",
+  "figures": [
+    "01_time_hhi_current_closure",
+    "02_time_hhi_future_closure",
+    "03_hhi_bins_future_closure",
+    "04_time_age_joint_pattern",
+    "05_feature_distributions",
+    "06_industry_time_profiles",
+    "07_hhi_quarter_trend",
+    "08_age_information_coverage",
+    "09_volatility_future_closure",
+    "10_overheat_future_closure",
+    "11_panel_coefficients",
+    "12_prediction_comparison"
+  ],
+  "primary_outcome": "원자료 제공 폐업률",
+  "cluster_unit": "상권 구분 코드 × 상권 코드"
+}

@@ -1,0 +1,429 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>상권 매출 집중도와 폐업률</title>
+<meta name="description" content="서울 상권의 매출 집중도와 다음 분기 폐업률의 관계 — 웹 시연">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700&family=Noto+Serif+KR:wght@600;700&display=swap">
+<style>
+/* VOICE: 학술지 웹 부록처럼 차분하고 정확하게, 한 번 만지면 이해되는 장치
+   IDEA: 상권을 '손님 120명'으로 그려 쏠림을 눈으로 보게 함
+   PICTURE: 첫 화면의 손님 점 그림, 이어지는 체험기·그림 1·그림 2·계산기
+   COLOUR and TYPE: 흰 바탕, 먹색 글, 덕성 크림슨 하나와 차분한 파랑 / Noto Serif KR 제목 + Noto Sans KR 본문
+   LAYOUT: 한 줄로 읽는 760~1100px 기사, 큰 그림은 넓게, 휴대폰에서는 한 열 */
+:root{color-scheme:light dark;
+ --bg:light-dark(#FBFBF9,#12151B);--card:light-dark(#FFFFFF,#1A1E26);--ink:light-dark(#1B1F27,#E8EAEE);
+ --mute:light-dark(#5A6170,#A4ABB8);--line:light-dark(#E3E4E0,#2B303A);--soft:light-dark(#F3F2EE,#1F242D);
+ --red:light-dark(#C2334D,#E7677F);--blue:light-dark(#2F6DB5,#78A6E6);--redsoft:light-dark(#FBEBEE,#3A1F27)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px;scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.7 'Noto Sans KR','Apple SD Gothic Neo','Malgun Gothic',sans-serif;overflow-x:clip;word-break:keep-all}
+a{color:var(--blue)}
+.wrap{max-width:1100px;margin:0 auto;padding:0 max(5vw,18px)}
+.narrow{max-width:760px}
+h1,h2{font-family:'Noto Serif KR',Georgia,serif;font-weight:700;letter-spacing:-.01em;text-wrap:balance;margin:0}
+h1{font-size:clamp(30px,4.4vw,50px);line-height:1.22}
+h2{font-size:clamp(26px,3vw,36px);line-height:1.3;margin-bottom:14px}
+h3{font-size:18px;margin:0 0 6px}
+p{margin:0 0 14px}
+.mute{color:var(--mute)}
+.small{font-size:14px}
+/* top bar */
+.top{position:sticky;top:0;z-index:5;background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+.top .wrap{display:flex;gap:18px;align-items:center;height:60px}
+.brand{font-weight:700;font-size:15px;white-space:nowrap}
+.brand span{color:var(--red)}
+.nav{display:flex;gap:4px;overflow-x:auto;scrollbar-width:none;margin-left:auto}
+.nav a{flex:none;color:var(--mute);text-decoration:none;font-size:14px;padding:8px 10px;border-radius:8px}
+.nav a:hover,.nav a:focus-visible{background:var(--soft);color:var(--ink)}
+/* hero */
+.hero{padding:clamp(36px,6vw,80px) 0 clamp(32px,5vw,64px)}
+.hero-grid{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:clamp(24px,4vw,56px);align-items:center}
+.kicker{color:var(--red);font-weight:700;font-size:15px;margin-bottom:16px}
+.paper{margin:22px 0 4px;font-size:16px;font-weight:500}
+.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-top:28px}
+.stat{border-top:2px solid var(--ink);padding-top:8px}
+.stat b{display:block;font-family:'Noto Serif KR',serif;font-size:clamp(20px,2.2vw,26px);line-height:1.2;white-space:nowrap}
+.stat span{font-size:13px;color:var(--mute)}
+.stat.key{border-color:var(--red)}.stat.key b{color:var(--red)}
+.crowd{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:20px 20px 16px;box-shadow:0 18px 40px -28px rgba(20,30,50,.35)}
+.crowd svg{display:block;width:100%;height:auto}
+.crowd circle{transition:fill .7s ease}
+.crowd-head{display:flex;justify-content:space-between;align-items:baseline;gap:12px;margin-bottom:8px}
+.big{font-family:'Noto Serif KR',serif;font-size:clamp(30px,3.6vw,42px);font-weight:700;line-height:1;color:var(--ink)}
+.legend{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:13px;color:var(--mute);margin-top:10px}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:5px;vertical-align:0}
+/* controls */
+.seg{display:inline-flex;flex-wrap:wrap;gap:6px;background:var(--soft);padding:4px;border-radius:12px}
+.seg button,.chip{font:inherit;font-size:15px;border:0;background:transparent;color:var(--mute);min-height:44px;padding:8px 14px;border-radius:9px;cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--card);color:var(--ink);font-weight:700;box-shadow:0 1px 3px rgba(0,0,0,.12)}
+.chip{border:1px solid var(--line);background:var(--card)}
+.chip:hover{color:var(--ink)}
+button:focus-visible,input:focus-visible,a:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+/* sections */
+.band{padding:clamp(48px,7vw,96px) 0;border-top:1px solid var(--line)}
+.band.alt{background:var(--soft)}
+.step{font-size:15px;font-weight:700;color:var(--red);margin-bottom:8px}
+.lead{font-size:18px;color:var(--mute);max-width:720px}
+.fig{position:relative;min-height:340px;background:var(--card);border:1px solid var(--line);border-radius:18px;padding:14px 10px 8px;margin-top:22px}
+.fig .plot{width:100%}
+.cap{font-size:14px;color:var(--mute);margin-top:10px}
+.note{border-left:3px solid var(--blue);background:var(--card);padding:12px 16px;border-radius:0 10px 10px 0;font-size:15px;margin-top:18px}
+.note.red{border-color:var(--red)}
+.two{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:28px;align-items:start}
+/* HHI playground */
+.play{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:28px;margin-top:24px}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:22px}
+.row{display:grid;grid-template-columns:66px minmax(0,1fr) 48px;gap:12px;align-items:center;min-height:44px}
+.row label{font-size:15px;font-weight:500}
+.row output{font-size:15px;text-align:right;font-variant-numeric:tabular-nums}
+input[type=range]{width:100%;height:28px;accent-color:var(--red);cursor:pointer}
+.stack{display:flex;height:34px;border-radius:9px;overflow:hidden;margin:6px 0 18px}
+.stack div{transition:flex-grow .35s ease}
+.gauge{position:relative;height:12px;border-radius:6px;background:linear-gradient(90deg,var(--blue),#B9A3C9 45%,var(--red));margin:34px 0 40px}
+.gauge .tick{position:absolute;top:-6px;width:2px;height:24px;background:var(--ink);opacity:.5}
+.gauge .tl{position:absolute;top:24px;}
+.gauge .tl.up{top:-30px}
+.gauge .tl{transform:translateX(-50%);font-size:12px;color:var(--mute);white-space:nowrap}
+.gauge .ptr{position:absolute;top:-9px;width:30px;height:30px;margin-left:-15px;border-radius:50%;background:var(--card);border:4px solid var(--ink);transition:left .35s ease}
+.formula{font-family:'Noto Serif KR',serif;font-size:18px;background:var(--soft);border-radius:10px;padding:10px 14px;display:inline-block}
+/* strict */
+.cards3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin:22px 0 6px}
+.mini{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px}
+.mini p{font-size:15px;color:var(--mute);margin:0}
+.toolbar{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;margin-top:26px}
+.readout{font-size:15px;color:var(--mute)}
+.readout b{color:var(--red);font-size:18px}
+/* flip */
+.flipnum{display:flex;gap:14px;margin:18px 0}
+.flipnum div{flex:1;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 16px;transition:border-color .3s,background .3s}
+.flipnum div.on{border-color:var(--ink);background:var(--card)}
+.flipnum b{display:block;font-family:'Noto Serif KR',serif;font-size:30px;line-height:1.2}
+.flipnum .neg b{color:var(--blue)}.flipnum .pos b{color:var(--red)}
+.flipnum span{font-size:14px;color:var(--mute)}
+/* calculator */
+.calc{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:28px;align-items:center;margin-top:24px}
+.result{font-family:'Noto Serif KR',serif;font-size:clamp(54px,8vw,88px);font-weight:700;line-height:1;color:var(--red);font-variant-numeric:tabular-nums}
+.scale{position:relative;height:56px;margin:26px 0 30px}
+.scale .track{position:absolute;top:24px;left:0;right:0;height:8px;border-radius:4px;background:var(--line)}
+.scale .ci{position:absolute;top:20px;height:16px;border-radius:8px;background:var(--redsoft);border:1px solid var(--red);transition:left .3s,width .3s}
+.scale .dot{position:absolute;top:16px;width:24px;height:24px;margin-left:-12px;border-radius:50%;background:var(--red);border:3px solid var(--card);transition:left .3s}
+.scale .avg{position:absolute;top:8px;width:2px;height:40px;background:var(--ink)}
+.scale .lab{position:absolute;top:52px;transform:translateX(-50%);font-size:12px;color:var(--mute);white-space:nowrap}
+/* end */
+.concl{counter-reset:c;display:grid;gap:14px;margin:22px 0}
+.concl div{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px 18px 16px 56px;position:relative}
+.concl div::before{counter-increment:c;content:counter(c);position:absolute;left:18px;top:15px;width:26px;height:26px;border-radius:50%;background:var(--ink);color:var(--bg);font-size:14px;font-weight:700;display:grid;place-items:center}
+.links{display:flex;flex-wrap:wrap;gap:10px;margin-top:10px}
+.btn{display:inline-flex;align-items:center;min-height:44px;padding:10px 18px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink);text-decoration:none;font-weight:500;font-size:15px;cursor:pointer;font-family:inherit}
+.btn.primary{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.cite{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px 18px;font-size:15px}
+.qr{display:flex;gap:18px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px}
+.qr img{width:132px;height:132px;border-radius:8px;background:#fff;padding:6px}
+.qr .ph{width:132px;height:132px;border:2px dashed var(--line);border-radius:10px;display:grid;place-items:center;text-align:center;font-size:12px;color:var(--mute);flex:none;padding:8px}
+footer{padding:34px 0 48px;border-top:1px solid var(--line);font-size:13px;color:var(--mute)}
+@media(max-width:860px){.hero-grid,.two,.play,.calc{grid-template-columns:minmax(0,1fr)}.cards3{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){.brand{display:none}.stats{grid-template-columns:repeat(2,minmax(0,1fr))}.brand small{display:none}.flipnum{flex-direction:column}body{font-size:16px}.qr{flex-direction:column;align-items:flex-start}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
+</style>
+</head>
+<body>
+<header class="top"><div class="wrap">
+ <div class="brand">덕성여대 <span>데이터사이언스</span> <small class="mute">· 웹 시연</small></div>
+ <nav class="nav" aria-label="섹션">
+  <a href="#hhi">집중도란</a><a href="#first">첫인상</a><a href="#strict">엄격한 검증</a><a href="#flip">반전</a><a href="#calc">계산기</a><a href="#end">결론</a>
+ </nav>
+</div></header>
+
+<main>
+<section class="hero"><div class="wrap hero-grid">
+ <div>
+  <div class="kicker" id="venue"></div>
+  <h1>손님이 평소보다 한 연령대로 쏠리면, 그 상권은 다음 분기에 더 많이 문을 닫습니다</h1>
+  <p class="paper" id="ptitle"></p>
+  <p class="mute small" id="pauth"></p>
+  <div class="stats" id="stats"></div>
+ </div>
+ <figure class="crowd" style="margin:0">
+  <div class="crowd-head">
+   <div><div class="small mute">이 상권의 손님 120명</div><div class="big" id="crowdHHI">0.167</div><div class="small mute">고객층 집중도(HHI)</div></div>
+   <div class="seg" role="group" aria-label="손님 구성 바꾸기">
+    <button type="button" data-crowd="even" aria-pressed="true">골고루</button>
+    <button type="button" data-crowd="skew" aria-pressed="false">쏠림</button>
+   </div>
+  </div>
+  <svg id="crowdSvg" viewBox="0 0 600 320" role="img" aria-label="손님 120명을 연령대별 색 점으로 표시한 그림"></svg>
+  <div class="legend" id="crowdLegend"></div>
+  <figcaption class="cap">점 하나가 손님 한 명입니다. 버튼을 누르면 같은 120명의 연령 구성이 바뀝니다. (설명용 예시)</figcaption>
+ </figure>
+</div></section>
+
+<section class="band" id="hhi"><div class="wrap">
+ <div class="step">1 · 무엇을 쟀나</div>
+ <h2>매출 집중도: 매출이 한쪽에 얼마나 몰려 있나</h2>
+ <p class="lead">각 연령대(또는 시간대)의 매출 비중을 제곱해서 더합니다. 여섯 그룹에 고르게 나뉘면 0.167, 한 그룹에만 몰리면 1.0입니다. 직접 움직여 보세요.</p>
+ <div class="formula">HHI = s₁² + s₂² + … + s₆²</div>
+ <div class="play">
+  <div class="panel">
+   <div style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px" id="presets"></div>
+   <div id="sliders"></div>
+  </div>
+  <div class="panel">
+   <div class="small mute">연령대별 매출 비중</div>
+   <div class="stack" id="stackBar" aria-hidden="true"></div>
+   <div style="display:flex;align-items:baseline;gap:12px;flex-wrap:wrap"><div class="big" id="hhiVal">0.000</div><div id="hhiWord" class="mute"></div></div>
+   <div class="gauge" id="gauge"><div class="ptr" id="ptr"></div></div>
+   <p class="small mute" style="margin:0">서울 표본의 고객층 집중도 평균은 <b id="avgCust"></b>, 시간대 집중도 평균은 <b id="avgTime"></b>입니다. 예시 가게는 설명을 위해 만든 값입니다.</p>
+  </div>
+ </div>
+</div></section>
+
+<section class="band alt" id="first"><div class="wrap">
+ <div class="step">2 · 첫인상</div>
+ <h2>시간대로 보면, 적당히 몰린 곳이 가장 덜 닫는 것처럼 보입니다</h2>
+ <p class="lead">시간대 집중도를 다섯 구간으로 나눠 다음 분기 폐업률을 비교했습니다. 가운데가 낮고 양 끝이 높은 U자 모양입니다. 막대에 손가락이나 마우스를 올려 보세요.</p>
+ <div class="fig"><div class="plot" id="fig1"></div></div>
+ <p class="cap">그림 1. 시간대 매출 집중도 5분위별 다음 분기 폐업률. 빨강은 서울 평균보다 높음, 파랑은 낮음. 점선은 U자 추세선.</p>
+ <div class="note red"><b>아직 결론이 아닙니다.</b> 상권과 업종의 차이를 통제하지 않은 단순 평균입니다(순위상관 <span id="spear"></span>). 그래서 다음 단계에서 엄격하게 다시 따졌습니다.</div>
+</div></section>
+
+<section class="band" id="strict"><div class="wrap">
+ <div class="step">3 · 엄격한 검증</div>
+ <h2>엄격하게 따지면, 남는 신호는 고객층 집중도 하나입니다</h2>
+ <p class="lead">패널 고정효과 모형은 <b>남과 비교하지 않고 과거의 나와 비교</b>합니다. 강남역 카페는 강남역 카페의 지난 분기와만 비교하는 식입니다.</p>
+ <div class="cards3">
+  <div class="mini"><h3>상권×업종 고정효과</h3><p>임대료, 유동인구처럼 원래부터 다른 점을 지웁니다.</p></div>
+  <div class="mini"><h3>분기 고정효과</h3><p>코로나, 금리처럼 서울 전체에 동시에 온 충격을 지웁니다.</p></div>
+  <div class="mini"><h3>군집 강건 표준오차</h3><p>같은 상권 자료끼리 닮은 점을 반영해 보수적으로 판단합니다.</p></div>
+ </div>
+ <div class="toolbar">
+  <div class="seg" role="group" aria-label="모형 선택" id="modelSeg"></div>
+  <div class="readout" id="readout"></div>
+ </div>
+ <div class="fig"><div class="plot" id="fig2"></div></div>
+ <p class="cap">그림 2. 다섯 가지 매출 구조 지표의 효과와 95% 신뢰구간. 가로 막대가 0 점선에 걸리면 효과가 확인되지 않은 것입니다. 본 모형은 논문 그림 2의 값, 나머지 모형은 표 1의 표준오차로 계산한 구간입니다.</p>
+</div></section>
+
+<section class="band alt" id="flip"><div class="wrap">
+ <div class="step">4 · 반전</div>
+ <h2>원래 쏠린 상권이 아니라, 평소보다 쏠리기 시작한 상권이 위험합니다</h2>
+ <div class="two">
+  <div>
+   <div class="seg" role="group" aria-label="비교 방식" style="margin-top:6px">
+    <button type="button" data-flip="between" aria-pressed="true">남과 비교</button>
+    <button type="button" data-flip="within" aria-pressed="false">과거의 나와 비교</button>
+   </div>
+   <div class="fig" style="min-height:360px"><div class="plot" id="fig3"></div></div>
+   <p class="cap">개념 그림: 실제 자료가 아니라 원리를 보여주기 위한 가상의 점입니다. 색 하나가 한 상권, 점 하나가 그 상권의 한 분기입니다.</p>
+  </div>
+  <div>
+   <div class="flipnum">
+    <div class="neg on" id="fnB"><span>상권끼리 단순 비교 (상관)</span><b id="betweenNum"></b><span>원래 특정 연령층 위주인 상권은 오히려 덜 닫음</span></div>
+    <div class="pos" id="fnW"><span>같은 상권 안 변화 (고정효과)</span><b>+0.142</b><span>평소보다 쏠리면 다음 분기 폐업률 상승</span></div>
+   </div>
+   <p id="flipText"></p>
+  </div>
+ </div>
+</div></section>
+
+<section class="band" id="calc"><div class="wrap">
+ <div class="step">5 · 직접 계산</div>
+ <h2>고객층이 평소보다 얼마나 쏠리면, 폐업률은 얼마나 오를까</h2>
+ <div class="calc">
+  <div class="panel">
+   <label for="sd" style="font-weight:700">고객층 집중도 변화</label>
+   <div style="font-size:22px;margin:6px 0 4px" id="sdLabel"></div>
+   <input type="range" id="sd" min="-1" max="2" step="0.1" value="1">
+   <div class="small mute" style="position:relative;height:22px"><span style="position:absolute;left:0">−1</span><span style="position:absolute;left:33.3%;transform:translateX(-50%)">0 (평소)</span><span style="position:absolute;right:0">+2</span></div>
+   <p class="small mute" style="margin:14px 0 0">단위는 표준편차입니다. +1은 고객층 집중도가 표준편차 하나만큼 높아졌다는 뜻입니다. 계산은 논문의 계수 0.142%p(95% CI 0.075~0.209)를 그대로 씁니다.</p>
+  </div>
+  <div>
+   <div class="small mute">예상 다음 분기 폐업률</div>
+   <div class="result" id="res">3.18%</div>
+   <div id="resSub" style="font-size:17px;margin-top:8px"></div>
+   <div class="scale" id="scale"><div class="track"></div><div class="ci" id="ciBar"></div><div class="avg" id="avgBar"></div><div class="dot" id="dot"></div></div>
+  </div>
+ </div>
+ <div class="note">상권·업종 단위 평균 폐업률의 조건부 변화이며, 개별 가게가 문을 닫을 확률이 아닙니다. 구조 지표를 더해도 예측 오차(MAE)는 <span id="mae"></span>로 소폭만 줄어, 단독 예측기보다 <b>보조적 위험 신호</b>로 쓰는 것이 적절합니다.</div>
+</div></section>
+
+<section class="band alt" id="end"><div class="wrap">
+ <div class="step">6 · 결론</div>
+ <h2>매출의 크기만이 아니라, 구성의 변화를 보아야 합니다</h2>
+ <div class="two">
+  <div>
+   <div class="concl">
+    <div>시간대 집중도는 단순 비교에서 U자형을 보였지만, 상권·업종과 분기를 통제하면 관계가 확인되지 않았습니다.</div>
+    <div>같은 상권·업종에서 고객층 집중도가 1 표준편차 높아지면 다음 분기 폐업률이 0.142%p(95% CI 0.075~0.209) 높았습니다.</div>
+    <div>상권분석 플랫폼은 고객층 구성의 절대 수준보다 분기별 변화 추이를 보여줄 때 더 유용할 수 있습니다.</div>
+   </div>
+   <p class="small mute"><b>한계</b> · 상권·업종 집계 자료라 개별 점포를 설명하지 못하며, 관측 자료의 조건부 관계로 인과효과가 아닙니다. 매출은 한 카드사 내국인 결제 기반 추정치입니다.</p>
+  </div>
+  <div style="display:grid;gap:14px">
+   <div class="qr" id="qrBox"></div>
+   <div class="links" id="links"></div>
+   <div class="cite"><div class="small mute" style="margin-bottom:6px">인용</div><div id="citeText"></div><button class="btn" type="button" id="copyBtn" style="margin-top:10px">인용 문구 복사</button></div>
+  </div>
+ </div>
+</div></section>
+</main>
+
+<footer><div class="wrap">
+ <p id="ack" style="margin:0 0 6px"></p>
+ <p style="margin:0">데이터: 서울특별시, 서울시 상권분석서비스(추정매출-상권·점포-상권), 서울 열린데이터광장, 공공누리 제1유형. 그림은 Python(Plotly)으로 만들었습니다.</p>
+</div></footer>
+
+<script src="https://cdn.plot.ly/plotly-2.35.2.min.js"></script>
+<script>
+{
+const D = {"paper": {"title": "서울 상권의 매출 집중도와 다음 분기 폐업률의 관계", "subtitle": "패널 고정효과 기반 실증분석", "title_en": "Sales Concentration and Next-Quarter Business Closure Rates in Seoul: An Empirical Analysis Using Panel Fixed-Effects Models", "authors": "민소윤, 정지효, 문지훈", "affil": "덕성여자대학교 데이터사이언스학과", "venue": "(사)ICT플랫폼학회 학술대회", "year": 2026, "ack": "이 연구는 정부(과학기술정보통신부)의 재원으로 한국연구재단의 지원을 받아 수행된 연구임(과제번호: RS-2025-00516023)."}, "sample": {"obs": 270963, "districts": 1496, "industries": 63, "quarters": 20, "reg_obs": 195116, "mean_closure": 3.04, "mean_time_hhi": 0.355, "mean_cust_hhi": 0.337}, "fig1": {"labels": ["매우 분산", "분산", "중간", "집중", "매우 집중"], "ranges": ["0.17~0.27", "0.27~0.30", "0.30~0.34", "0.34~0.40", "0.40~1.00"], "rates": [3.24, 2.83, 2.86, 3.17, 3.08], "spearman": -0.044}, "vars": ["고객층 집중도", "시간대 집중도", "매출 변동성", "과열 신호", "시간 구조 변화"], "models": {"m1": {"name": "(1) 기본 모형", "obs": 255945}, "m2": {"name": "(2) 본 모형", "obs": 195116}, "m3": {"name": "(3) 시간길이 보정", "obs": 195116}}, "table": {"m1": [{"var": "고객층 집중도", "b": 0.089, "se": 0.031, "lo": 0.028, "hi": 0.15, "sig": true, "p": ""}, {"var": "시간대 집중도", "b": -0.017, "se": 0.025, "lo": -0.066, "hi": 0.032, "sig": false, "p": ""}, null, null, null], "m2": [{"var": "고객층 집중도", "b": 0.142, "se": 0.034, "lo": 0.075, "hi": 0.209, "sig": true, "p": "<0.001"}, {"var": "시간대 집중도", "b": 0.004, "se": 0.028, "lo": -0.05, "hi": 0.058, "sig": false, "p": "0.88"}, {"var": "매출 변동성", "b": 0.0, "se": 0.027, "lo": -0.052, "hi": 0.053, "sig": false, "p": "0.99"}, {"var": "과열 신호", "b": -0.01, "se": 0.009, "lo": -0.027, "hi": 0.007, "sig": false, "p": "0.25"}, {"var": "시간 구조 변화", "b": -0.025, "se": 0.027, "lo": -0.077, "hi": 0.028, "sig": false, "p": "0.35"}], "m3": [{"var": "고객층 집중도", "b": 0.14, "se": 0.034, "lo": 0.073, "hi": 0.207, "sig": true, "p": ""}, {"var": "시간대 집중도", "b": -0.002, "se": 0.027, "lo": -0.055, "hi": 0.051, "sig": false, "p": ""}, {"var": "매출 변동성", "b": -0.003, "se": 0.027, "lo": -0.056, "hi": 0.05, "sig": false, "p": ""}, {"var": "과열 신호", "b": -0.01, "se": 0.009, "lo": -0.028, "hi": 0.008, "sig": false, "p": ""}, null]}, "between": -0.117, "mae": [4.041, 4.027], "ages": ["10대", "20대", "30대", "40대", "50대", "60대+"], "presets": {"동네 국밥집": [8, 17, 20, 20, 18, 17], "평균 수준 상권": [4, 52, 20, 12, 7, 5], "대학가 국밥집": [4, 78, 8, 5, 3, 2]}, "github": "", "page": "https://soft-bonbon-b21a5e.netlify.app/#calc", "qr": "data:image/png;base64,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", "figs": {"fig1": {"data": [{"base": 3.04, "cliponaxis": false, "customdata": [["0.17~0.27", 3.24, 0.2], ["0.27~0.30", 2.83, -0.21], ["0.30~0.34", 2.86, -0.18], ["0.34~0.40", 3.17, 0.13], ["0.40~1.00", 3.08, 0.04]], "hovertemplate": "<b>%{x}<\/b> (HHI %{customdata[0]})<br>다음 분기 폐업률 %{customdata[1]:.2f}%<br>서울 평균 대비 %{customdata[2]:+.2f}%p<extra><\/extra>", "marker": {"color": ["#C2334D", "#2F6DB5", "#2F6DB5", "#C2334D", "#C2334D"], "cornerradius": 6}, "text": ["3.24%", "2.83%", "2.86%", "3.17%", "3.08%"], "textposition": "outside", "width": 0.56, "x": ["매우 분산", "분산", "중간", "집중", "매우 집중"], "y": [0.2, -0.21, -0.18, 0.13, 0.04], "type": "bar"}, {"hoverinfo": "skip", "line": {"color": "#8A93A3", "dash": "dot", "width": 2}, "mode": "lines", "x": [-0.2, -0.12542372881355934, -0.05084745762711865, 0.02372881355932205, 0.09830508474576272, 0.17288135593220338, 0.2474576271186441, 0.3220338983050847, 0.39661016949152544, 0.47118644067796617, 0.5457627118644068, 0.6203389830508474, 0.6949152542372883, 0.7694915254237289, 0.8440677966101695, 0.9186440677966103, 0.993220338983051, 1.0677966101694916, 1.1423728813559324, 1.216949152542373, 1.2915254237288136, 1.3661016949152545, 1.440677966101695, 1.5152542372881357, 1.5898305084745765, 1.6644067796610171, 1.7389830508474577, 1.8135593220338986, 1.888135593220339, 1.9627118644067798, 2.0372881355932204, 2.111864406779661, 2.1864406779661016, 2.2610169491525425, 2.335593220338983, 2.4101694915254237, 2.4847457627118645, 2.559322033898305, 2.6338983050847458, 2.7084745762711866, 2.783050847457627, 2.857627118644068, 2.9322033898305087, 3.006779661016949, 3.08135593220339, 3.1559322033898307, 3.230508474576271, 3.305084745762712, 3.3796610169491528, 3.454237288135593, 3.528813559322034, 3.6033898305084744, 3.6779661016949152, 3.752542372881356, 3.827118644067797, 3.9016949152542377, 3.9762711864406777, 4.0508474576271185, 4.125423728813559, 4.2], "xaxis": "x2", "y": [3.218228571428571, 3.1971800057454747, 3.1768623958632567, 3.157275741781917, 3.1384200435014558, 3.1202953010218724, 3.1029015143431673, 3.086238683465341, 3.070306808388392, 3.055105889112322, 3.04063592563713, 3.0268969179628167, 3.013888866089381, 3.0016117700168237, 2.990065629745145, 2.979250445274344, 2.9691662166044215, 2.9598129437353773, 2.951190626667211, 2.9432992653999235, 2.936138859933514, 2.9297094102679826, 2.9240109164033297, 2.9190433783395546, 2.9148067960766584, 2.91130116961464, 2.9085264989535, 2.906482784093238, 2.9051700250338546, 2.904588221775349, 2.904737374317722, 2.9056174826609733, 2.9072285468051025, 2.9095705667501104, 2.912643542495996, 2.9164474740427604, 2.920982361390403, 2.9262482045389233, 2.932245003488322, 2.938972758238599, 2.9464314687897546, 2.9546211351417884, 2.9635417572947, 2.97319333524849, 2.9835758690031584, 2.994689358558705, 3.0065338039151297, 3.019109205072433, 3.0324155620306144, 3.046452874789674, 3.0612211433496115, 3.076720367710428, 3.092950547872122, 3.1099116838346945, 3.1276037755981454, 3.146026823162474, 3.1651808265276813, 3.185065785693767, 3.205681700660731, 3.2270285714285727], "type": "scatter"}], "layout": {"template": {"data": {"histogram2dcontour": [{"type": "histogram2dcontour", "colorbar": {"outlinewidth": 0, "ticks": ""}, "colorscale": [[0.0, "#0d0887"], [0.1111111111111111, "#46039f"], [0.2222222222222222, "#7201a8"], [0.3333333333333333, "#9c179e"], [0.4444444444444444, "#bd3786"], [0.5555555555555556, "#d8576b"], [0.6666666666666666, "#ed7953"], [0.7777777777777778, "#fb9f3a"], [0.8888888888888888, "#fdca26"], [1.0, "#f0f921"]]}], "choropleth": [{"type": "choropleth", "colorbar": {"outlinewidth": 0, "ticks": ""}}], "histogram2d": [{"type": "histogram2d", "colorbar": {"outlinewidth": 0, "ticks": ""}, "colorscale": [[0.0, "#0d0887"], [0.1111111111111111, "#46039f"], [0.2222222222222222, "#7201a8"], [0.3333333333333333, "#9c179e"], [0.4444444444444444, "#bd3786"], [0.5555555555555556, "#d8576b"], [0.6666666666666666, "#ed7953"], [0.7777777777777778, "#fb9f3a"], [0.8888888888888888, "#fdca26"], [1.0, "#f0f921"]]}], "heatmap": [{"type": "heatmap", "colorbar": {"outlinewidth": 0, "ticks": ""}, "colorscale": [[0.0, "#0d0887"], [0.1111111111111111, "#46039f"], [0.2222222222222222, "#7201a8"], [0.3333333333333333, "#9c179e"], [0.4444444444444444, "#bd3786"], [0.5555555555555556, "#d8576b"], [0.6666666666666666, "#ed7953"], [0.7777777777777778, "#fb9f3a"], [0.8888888888888888, "#fdca26"], [1.0, "#f0f921"]]}], "heatmapgl": [{"type": "heatmapgl", "colorbar": {"outlinewidth": 0, "ticks": ""}, "colorscale": [[0.0, "#0d0887"], [0.1111111111111111, "#46039f"], [0.2222222222222222, "#7201a8"], [0.3333333333333333, "#9c179e"], [0.4444444444444444, "#bd3786"], [0.5555555555555556, "#d8576b"], [0.6666666666666666, "#ed7953"], [0.7777777777777778, "#fb9f3a"], [0.8888888888888888, "#fdca26"], [1.0, "#f0f921"]]}], "contourcarpet": [{"type": "contourcarpet", "colorbar": {"outlinewidth": 0, "ticks": ""}}], "contour": [{"type": "contour", "colorbar": {"outlinewidth": 0, "ticks": ""}, "colorscale": [[0.0, "#0d0887"], [0.1111111111111111, "#46039f"], [0.2222222222222222, "#7201a8"], [0.3333333333333333, "#9c179e"], [0.4444444444444444, "#bd3786"], [0.5555555555555556, "#d8576b"], [0.6666666666666666, "#ed7953"], [0.7777777777777778, "#fb9f3a"], [0.8888888888888888, "#fdca26"], [1.0, "#f0f921"]]}], "surface": [{"type": "surface", "colorbar": {"outlinewidth": 0, "ticks": ""}, "colorscale": [[0.0, "#0d0887"], [0.1111111111111111, "#46039f"], [0.2222222222222222, "#7201a8"], [0.3333333333333333, "#9c179e"], [0.4444444444444444, "#bd3786"], [0.5555555555555556, "#d8576b"], [0.6666666666666666, "#ed7953"], [0.7777777777777778, "#fb9f3a"], [0.8888888888888888, "#fdca26"], [1.0, "#f0f921"]]}], "mesh3d": [{"type": "mesh3d", "colorbar": {"outlinewidth": 0, "ticks": ""}}], "scatter": [{"fillpattern": {"fillmode": "overlay", "size": 10, "solidity": 0.2}, "type": "scatter"}], "parcoords": [{"type": "parcoords", "line": {"colorbar": {"outlinewidth": 0, "ticks": ""}}}], "scatterpolargl": [{"type": "scatterpolargl", "marker": {"colorbar": {"outlinewidth": 0, "ticks": ""}}}], "bar": [{"error_x": {"color": "#2a3f5f"}, "error_y": {"color": "#2a3f5f"}, "marker": {"line": {"color": "#E5ECF6", "width": 0.5}, "pattern": {"fillmode": "overlay", "size": 10, "solidity": 0.2}}, "type": "bar"}], "scattergeo": [{"type": "scattergeo", "marker": {"colorbar": {"outlinewidth": 0, "ticks": ""}}}], "scatterpolar": [{"type": "scatterpolar", "marker": {"colorbar": {"outlinewidth": 0, "ticks": ""}}}], "histogram": [{"marker": {"pattern": {"fillmode": "overlay", "size": 10, "solidity": 0.2}}, "type": "histogram"}], "scattergl": [{"type": "scattergl", "marker": {"colorbar": {"outlinewidth": 0, "ticks": ""}}}], "scatter3d": [{"type": "scatter3d", "line": {"colorbar": {"outlinewidth": 0, "ticks": ""}}, "marker": {"colorbar": {"outlinewidth": 0, "ticks": ""}}}], "scattermapbox": [{"type": "scattermapbox", "marker": {"colorbar": {"outlinewidth": 0, "ticks": ""}}}], "scatterternary": [{"type": "scatterternary", "marker": {"colorbar": {"outlinewidth": 0, "ticks": ""}}}], "scattercarpet": [{"type": "scattercarpet", "marker": {"colorbar": {"outlinewidth": 0, "ticks": ""}}}], "carpet": [{"aaxis": {"endlinecolor": "#2a3f5f", "gridcolor": "white", "linecolor": "white", "minorgridcolor": "white", "startlinecolor": "#2a3f5f"}, "baxis": {"endlinecolor": "#2a3f5f", "gridcolor": "white", "linecolor": "white", "minorgridcolor": "white", "startlinecolor": "#2a3f5f"}, "type": "carpet"}], "table": [{"cells": {"fill": {"color": "#EBF0F8"}, "line": {"color": "white"}}, "header": {"fill": {"color": "#C8D4E3"}, "line": {"color": "white"}}, "type": "table"}], "barpolar": [{"marker": {"line": {"color": "#E5ECF6", "width": 0.5}, "pattern": {"fillmode": "overlay", "size": 10, "solidity": 0.2}}, "type": "barpolar"}], "pie": [{"automargin": true, "type": "pie"}]}, "layout": {"autotypenumbers": "strict", "colorway": ["#636efa", "#EF553B", "#00cc96", "#ab63fa", "#FFA15A", "#19d3f3", "#FF6692", "#B6E880", "#FF97FF", "#FECB52"], "font": {"color": "#2a3f5f"}, "hovermode": "closest", "hoverlabel": {"align": "left"}, "paper_bgcolor": "white", "plot_bgcolor": "#E5ECF6", "polar": {"bgcolor": "#E5ECF6", "angularaxis": {"gridcolor": "white", "linecolor": "white", "ticks": ""}, "radialaxis": {"gridcolor": "white", "linecolor": "white", "ticks": ""}}, "ternary": {"bgcolor": "#E5ECF6", "aaxis": {"gridcolor": "white", "linecolor": "white", "ticks": ""}, "baxis": {"gridcolor": "white", "linecolor": "white", "ticks": ""}, "caxis": {"gridcolor": "white", "linecolor": "white", "ticks": ""}}, "coloraxis": {"colorbar": {"outlinewidth": 0, "ticks": ""}}, "colorscale": {"sequential": [[0.0, "#0d0887"], [0.1111111111111111, "#46039f"], [0.2222222222222222, "#7201a8"], [0.3333333333333333, "#9c179e"], [0.4444444444444444, "#bd3786"], [0.5555555555555556, "#d8576b"], [0.6666666666666666, "#ed7953"], [0.7777777777777778, "#fb9f3a"], [0.8888888888888888, "#fdca26"], [1.0, "#f0f921"]], "sequentialminus": [[0.0, "#0d0887"], [0.1111111111111111, "#46039f"], [0.2222222222222222, "#7201a8"], [0.3333333333333333, "#9c179e"], [0.4444444444444444, "#bd3786"], [0.5555555555555556, "#d8576b"], [0.6666666666666666, "#ed7953"], [0.7777777777777778, "#fb9f3a"], [0.8888888888888888, "#fdca26"], [1.0, "#f0f921"]], "diverging": [[0, "#8e0152"], [0.1, "#c51b7d"], [0.2, "#de77ae"], [0.3, "#f1b6da"], [0.4, "#fde0ef"], [0.5, "#f7f7f7"], [0.6, "#e6f5d0"], [0.7, "#b8e186"], [0.8, "#7fbc41"], [0.9, "#4d9221"], [1, "#276419"]]}, "xaxis": {"gridcolor": "white", "linecolor": "white", "ticks": "", "title": {"standoff": 15}, "zerolinecolor": "white", "automargin": true, "zerolinewidth": 2}, "yaxis": {"gridcolor": "white", "linecolor": "white", "ticks": "", "title": {"standoff": 15}, "zerolinecolor": "white", "automargin": true, "zerolinewidth": 2}, "scene": {"xaxis": {"backgroundcolor": "#E5ECF6", "gridcolor": "white", "linecolor": "white", "showbackground": true, "ticks": "", "zerolinecolor": "white", "gridwidth": 2}, "yaxis": {"backgroundcolor": "#E5ECF6", "gridcolor": "white", "linecolor": "white", "showbackground": true, "ticks": "", "zerolinecolor": "white", "gridwidth": 2}, "zaxis": {"backgroundcolor": "#E5ECF6", "gridcolor": "white", "linecolor": "white", "showbackground": true, "ticks": "", "zerolinecolor": "white", "gridwidth": 2}}, "shapedefaults": {"line": {"color": "#2a3f5f"}}, "annotationdefaults": {"arrowcolor": "#2a3f5f", "arrowhead": 0, "arrowwidth": 1}, "geo": {"bgcolor": "white", "landcolor": "#E5ECF6", "subunitcolor": "white", "showland": true, "showlakes": true, "lakecolor": "white"}, "title": {"x": 0.05}, "mapbox": {"style": "light"}}}, "font": {"family": "Noto Sans KR, Apple SD Gothic Neo, Malgun Gothic, sans-serif", "size": 14}, "margin": {"l": 8, "r": 16, "t": 16, "b": 8}, "hoverlabel": {"font": {"family": "Noto Sans KR, Apple SD Gothic Neo, Malgun Gothic, sans-serif", "size": 14}}, "yaxis": {"range": [2.6, 3.4], "ticksuffix": "%", "gridcolor": "rgba(128,128,128,.18)", "zeroline": false, "fixedrange": true}, "xaxis": {"fixedrange": true, "showgrid": false}, "xaxis2": {"overlaying": "x", "range": [-0.5, 4.5], "visible": false, "fixedrange": true}, "paper_bgcolor": "rgba(0,0,0,0)", "plot_bgcolor": "rgba(0,0,0,0)", "showlegend": false, "height": 380, "shapes": [{"line": {"color": "#8A93A3", "width": 1.5}, "type": "line", "x0": 0, "x1": 1, "xref": "paper", "y0": 3.04, "y1": 3.04}], "annotations": [{"font": {"color": "#8A93A3", "size": 13}, "showarrow": false, "text": "서울 평균 3.04%", "x": 1, "xanchor": "right", "xref": "paper", "y": 3.04, "yshift": -14}]}}, "fig2": {"data": [{"customdata": [["고객층 집중도", 0.028, 0.15, 0.031, "유의함"], ["시간대 집중도", -0.066, 0.032, 0.025, "0을 포함, 효과 확인 안 됨"]], "error_x": {"array": [0.061, 0.049], "arrayminus": [0.061, 0.049], "color": "rgba(120,128,140,.55)", "symmetric": false, "thickness": 4, "type": "data", "width": 0}, "hovertemplate": "<b>%{customdata[0]}<\/b><br>효과 %{x:+.3f}%p<br>95% 신뢰구간 %{customdata[1]:+.3f} ~ %{customdata[2]:+.3f}<br>표준오차 %{customdata[3]:.3f} · %{customdata[4]}<extra><\/extra>", "marker": {"color": ["#C2334D", "#8A93A3"], "line": {"color": "white", "width": 2}, "size": 16}, "mode": "markers", "name": "(1) 기본 모형", "visible": false, "x": [0.089, -0.017], "y": ["고객층 집중도", "시간대 집중도"], "type": "scatter"}, {"customdata": [["고객층 집중도", 0.075, 0.209, 0.034, "유의함"], ["시간대 집중도", -0.05, 0.058, 0.028, "0을 포함, 효과 확인 안 됨"], ["매출 변동성", -0.052, 0.053, 0.027, "0을 포함, 효과 확인 안 됨"], ["과열 신호", -0.027, 0.007, 0.009, "0을 포함, 효과 확인 안 됨"], ["시간 구조 변화", -0.077, 0.028, 0.027, "0을 포함, 효과 확인 안 됨"]], "error_x": {"array": [0.067, 0.054000000000000006, 0.053, 0.017, 0.053000000000000005], "arrayminus": [0.06699999999999999, 0.054000000000000006, 0.052, 0.017, 0.052], "color": "rgba(120,128,140,.55)", "symmetric": false, "thickness": 4, "type": "data", "width": 0}, "hovertemplate": "<b>%{customdata[0]}<\/b><br>효과 %{x:+.3f}%p<br>95% 신뢰구간 %{customdata[1]:+.3f} ~ %{customdata[2]:+.3f}<br>표준오차 %{customdata[3]:.3f} · %{customdata[4]}<extra><\/extra>", "marker": {"color": ["#C2334D", "#8A93A3", "#8A93A3", "#8A93A3", "#8A93A3"], "line": {"color": "white", "width": 2}, "size": 16}, "mode": "markers", "name": "(2) 본 모형", "visible": true, "x": [0.142, 0.004, 0.0, -0.01, -0.025], "y": ["고객층 집중도", "시간대 집중도", "매출 변동성", "과열 신호", "시간 구조 변화"], "type": "scatter"}, {"customdata": [["고객층 집중도", 0.073, 0.207, 0.034, "유의함"], ["시간대 집중도 (시간길이 보정)", -0.055, 0.051, 0.027, "0을 포함, 효과 확인 안 됨"], ["매출 변동성", -0.056, 0.05, 0.027, "0을 포함, 효과 확인 안 됨"], ["과열 신호", -0.028, 0.008, 0.009, "0을 포함, 효과 확인 안 됨"]], "error_x": {"array": [0.06699999999999998, 0.053, 0.053000000000000005, 0.018000000000000002], "arrayminus": [0.06700000000000002, 0.053, 0.053, 0.018000000000000002], "color": "rgba(120,128,140,.55)", "symmetric": false, "thickness": 4, "type": "data", "width": 0}, "hovertemplate": "<b>%{customdata[0]}<\/b><br>효과 %{x:+.3f}%p<br>95% 신뢰구간 %{customdata[1]:+.3f} ~ %{customdata[2]:+.3f}<br>표준오차 %{customdata[3]:.3f} · %{customdata[4]}<extra><\/extra>", "marker": {"color": ["#C2334D", "#8A93A3", "#8A93A3", "#8A93A3"], "line": {"color": "white", "width": 2}, "size": 16}, "mode": "markers", "name": "(3) 시간길이 보정", "visible": false, "x": [0.14, -0.002, -0.003, -0.01], "y": ["고객층 집중도", "시간대 집중도", "매출 변동성", "과열 신호"], "type": "scatter"}], "layout": {"template": {"data": {"histogram2dcontour": [{"type": "histogram2dcontour", "colorbar": {"outlinewidth": 0, "ticks": ""}, "colorscale": [[0.0, "#0d0887"], [0.1111111111111111, "#46039f"], [0.2222222222222222, "#7201a8"], [0.3333333333333333, "#9c179e"], [0.4444444444444444, "#bd3786"], [0.5555555555555556, "#d8576b"], [0.6666666666666666, "#ed7953"], [0.7777777777777778, "#fb9f3a"], [0.8888888888888888, "#fdca26"], [1.0, "#f0f921"]]}], "choropleth": [{"type": "choropleth", "colorbar": {"outlinewidth": 0, "ticks": ""}}], "histogram2d": [{"type": "histogram2d", "colorbar": {"outlinewidth": 0, "ticks": ""}, "colorscale": [[0.0, "#0d0887"], [0.1111111111111111, "#46039f"], [0.2222222222222222, "#7201a8"], [0.3333333333333333, "#9c179e"], [0.4444444444444444, "#bd3786"], [0.5555555555555556, "#d8576b"], [0.6666666666666666, "#ed7953"], [0.7777777777777778, "#fb9f3a"], [0.8888888888888888, "#fdca26"], [1.0, "#f0f921"]]}], "heatmap": [{"type": "heatmap", "colorbar": {"outlinewidth": 0, "ticks": ""}, "colorscale": [[0.0, "#0d0887"], [0.1111111111111111, "#46039f"], [0.2222222222222222, "#7201a8"], [0.3333333333333333, "#9c179e"], [0.4444444444444444, "#bd3786"], [0.5555555555555556, "#d8576b"], [0.6666666666666666, "#ed7953"], [0.7777777777777778, "#fb9f3a"], [0.8888888888888888, "#fdca26"], [1.0, "#f0f921"]]}], "heatmapgl": [{"type": "heatmapgl", "colorbar": {"outlinewidth": 0, "ticks": ""}, "colorscale": [[0.0, "#0d0887"], [0.1111111111111111, "#46039f"], [0.2222222222222222, "#7201a8"], [0.3333333333333333, "#9c179e"], [0.4444444444444444, "#bd3786"], [0.5555555555555556, "#d8576b"], [0.6666666666666666, "#ed7953"], [0.7777777777777778, "#fb9f3a"], [0.8888888888888888, "#fdca26"], [1.0, "#f0f921"]]}], "contourcarpet": [{"type": "contourcarpet", "colorbar": {"outlinewidth": 0, "ticks": ""}}], "contour": [{"type": "contour", "colorbar": {"outlinewidth": 0, "ticks": ""}, "colorscale": [[0.0, "#0d0887"], [0.1111111111111111, "#46039f"], [0.2222222222222222, "#7201a8"], [0.3333333333333333, "#9c179e"], [0.4444444444444444, "#bd3786"], [0.5555555555555556, "#d8576b"], [0.6666666666666666, "#ed7953"], [0.7777777777777778, "#fb9f3a"], [0.8888888888888888, "#fdca26"], [1.0, "#f0f921"]]}], "surface": [{"type": "surface", "colorbar": {"outlinewidth": 0, "ticks": ""}, "colorscale": [[0.0, "#0d0887"], [0.1111111111111111, "#46039f"], [0.2222222222222222, "#7201a8"], [0.3333333333333333, "#9c179e"], [0.4444444444444444, "#bd3786"], [0.5555555555555556, "#d8576b"], [0.6666666666666666, "#ed7953"], [0.7777777777777778, "#fb9f3a"], [0.8888888888888888, "#fdca26"], [1.0, "#f0f921"]]}], "mesh3d": [{"type": "mesh3d", "colorbar": {"outlinewidth": 0, "ticks": ""}}], "scatter": [{"fillpattern": {"fillmode": "overlay", "size": 10, "solidity": 0.2}, "type": "scatter"}], "parcoords": [{"type": "parcoords", "line": {"colorbar": {"outlinewidth": 0, "ticks": ""}}}], "scatterpolargl": [{"type": "scatterpolargl", "marker": {"colorbar": {"outlinewidth": 0, "ticks": ""}}}], "bar": [{"error_x": {"color": "#2a3f5f"}, "error_y": {"color": "#2a3f5f"}, "marker": {"line": {"color": "#E5ECF6", "width": 0.5}, "pattern": {"fillmode": "overlay", "size": 10, "solidity": 0.2}}, "type": "bar"}], "scattergeo": [{"type": "scattergeo", "marker": {"colorbar": {"outlinewidth": 0, "ticks": ""}}}], "scatterpolar": [{"type": "scatterpolar", "marker": {"colorbar": {"outlinewidth": 0, "ticks": ""}}}], "histogram": [{"marker": {"pattern": {"fillmode": "overlay", "size": 10, "solidity": 0.2}}, "type": "histogram"}], "scattergl": [{"type": "scattergl", "marker": {"colorbar": {"outlinewidth": 0, "ticks": ""}}}], "scatter3d": [{"type": "scatter3d", "line": {"colorbar": {"outlinewidth": 0, "ticks": ""}}, "marker": {"colorbar": {"outlinewidth": 0, "ticks": ""}}}], "scattermapbox": [{"type": "scattermapbox", "marker": {"colorbar": {"outlinewidth": 0, "ticks": ""}}}], "scatterternary": [{"type": "scatterternary", "marker": {"colorbar": {"outlinewidth": 0, "ticks": ""}}}], "scattercarpet": [{"type": "scattercarpet", "marker": {"colorbar": {"outlinewidth": 0, "ticks": ""}}}], "carpet": [{"aaxis": {"endlinecolor": "#2a3f5f", "gridcolor": "white", "linecolor": "white", "minorgridcolor": "white", "startlinecolor": "#2a3f5f"}, "baxis": {"endlinecolor": "#2a3f5f", "gridcolor": "white", "linecolor": "white", "minorgridcolor": "white", "startlinecolor": "#2a3f5f"}, "type": "carpet"}], "table": [{"cells": {"fill": {"color": "#EBF0F8"}, "line": {"color": "white"}}, "header": {"fill": {"color": "#C8D4E3"}, "line": {"color": "white"}}, "type": "table"}], "barpolar": [{"marker": {"line": {"color": "#E5ECF6", "width": 0.5}, "pattern": {"fillmode": "overlay", "size": 10, "solidity": 0.2}}, "type": "barpolar"}], "pie": [{"automargin": true, "type": "pie"}]}, "layout": {"autotypenumbers": "strict", "colorway": ["#636efa", "#EF553B", "#00cc96", "#ab63fa", "#FFA15A", "#19d3f3", "#FF6692", "#B6E880", "#FF97FF", "#FECB52"], "font": {"color": "#2a3f5f"}, "hovermode": "closest", "hoverlabel": {"align": "left"}, "paper_bgcolor": "white", "plot_bgcolor": "#E5ECF6", "polar": {"bgcolor": "#E5ECF6", "angularaxis": {"gridcolor": "white", "linecolor": "white", "ticks": ""}, "radialaxis": {"gridcolor": "white", "linecolor": "white", "ticks": ""}}, "ternary": {"bgcolor": "#E5ECF6", "aaxis": {"gridcolor": "white", "linecolor": "white", "ticks": ""}, "baxis": {"gridcolor": "white", "linecolor": "white", "ticks": ""}, "caxis": {"gridcolor": "white", "linecolor": "white", "ticks": ""}}, "coloraxis": {"colorbar": {"outlinewidth": 0, "ticks": ""}}, "colorscale": {"sequential": [[0.0, "#0d0887"], [0.1111111111111111, "#46039f"], [0.2222222222222222, "#7201a8"], [0.3333333333333333, "#9c179e"], [0.4444444444444444, "#bd3786"], [0.5555555555555556, "#d8576b"], [0.6666666666666666, "#ed7953"], [0.7777777777777778, "#fb9f3a"], [0.8888888888888888, "#fdca26"], [1.0, "#f0f921"]], "sequentialminus": [[0.0, "#0d0887"], [0.1111111111111111, "#46039f"], [0.2222222222222222, "#7201a8"], [0.3333333333333333, "#9c179e"], [0.4444444444444444, "#bd3786"], [0.5555555555555556, "#d8576b"], [0.6666666666666666, "#ed7953"], [0.7777777777777778, "#fb9f3a"], [0.8888888888888888, "#fdca26"], [1.0, "#f0f921"]], "diverging": [[0, "#8e0152"], [0.1, "#c51b7d"], [0.2, "#de77ae"], [0.3, "#f1b6da"], [0.4, "#fde0ef"], [0.5, "#f7f7f7"], [0.6, "#e6f5d0"], [0.7, "#b8e186"], [0.8, "#7fbc41"], [0.9, "#4d9221"], [1, "#276419"]]}, "xaxis": {"gridcolor": "white", "linecolor": "white", "ticks": "", "title": {"standoff": 15}, "zerolinecolor": "white", "automargin": true, "zerolinewidth": 2}, "yaxis": {"gridcolor": "white", "linecolor": "white", "ticks": "", "title": {"standoff": 15}, "zerolinecolor": "white", "automargin": true, "zerolinewidth": 2}, "scene": {"xaxis": {"backgroundcolor": "#E5ECF6", "gridcolor": "white", "linecolor": "white", "showbackground": true, "ticks": "", "zerolinecolor": "white", "gridwidth": 2}, "yaxis": {"backgroundcolor": "#E5ECF6", "gridcolor": "white", "linecolor": "white", "showbackground": true, "ticks": "", "zerolinecolor": "white", "gridwidth": 2}, "zaxis": {"backgroundcolor": "#E5ECF6", "gridcolor": "white", "linecolor": "white", "showbackground": true, "ticks": "", "zerolinecolor": "white", "gridwidth": 2}}, "shapedefaults": {"line": {"color": "#2a3f5f"}}, "annotationdefaults": {"arrowcolor": "#2a3f5f", "arrowhead": 0, "arrowwidth": 1}, "geo": {"bgcolor": "white", "landcolor": "#E5ECF6", "subunitcolor": "white", "showland": true, "showlakes": true, "lakecolor": "white"}, "title": {"x": 0.05}, "mapbox": {"style": "light"}}}, "font": {"family": "Noto Sans KR, Apple SD Gothic Neo, Malgun Gothic, sans-serif", "size": 14}, "margin": {"l": 8, "r": 16, "t": 16, "b": 8}, "hoverlabel": {"font": {"family": "Noto Sans KR, Apple SD Gothic Neo, Malgun Gothic, sans-serif", "size": 14}}, "xaxis": {"title": {"font": {"size": 13}, "text": "1 표준편차 커질 때 다음 분기 폐업률 변화"}, "range": [-0.12, 0.24], "zeroline": false, "gridcolor": "rgba(128,128,128,.18)", "ticksuffix": "%p", "fixedrange": true}, "yaxis": {"categoryorder": "array", "categoryarray": ["시간 구조 변화", "과열 신호", "매출 변동성", "시간대 집중도", "고객층 집중도"], "fixedrange": true, "ticklabelstandoff": 10}, "paper_bgcolor": "rgba(0,0,0,0)", "plot_bgcolor": "rgba(0,0,0,0)", "showlegend": false, "height": 400, "shapes": [{"line": {"color": "#8A93A3", "dash": "dash", "width": 1.5}, "type": "line", "x0": 0, "x1": 0, "y0": 0, "y1": 1, "yref": "paper"}]}}, "fig3": {"data": [{"hovertemplate": "가 상권의 한 분기<extra><\/extra>", "marker": {"color": "#7FA7D6", "opacity": 0.85, "size": 9}, "mode": "markers", "name": "가 상권", "x": [0.2200430553675119, 0.23045609381279644, 0.2104051750623224, 0.1888292856434954, 0.2040865225189897, 0.18529237057512382, 0.22210502609091035, 0.26690753359440866, 0.20277277185070347, 0.1982833785063021, 0.23714447175648196, 0.23249104528560213, 0.22368949871492644, 0.18743361843521283], "y": [3.5486751860528742, 3.618224659923863, 3.4520858328351776, 3.427372926007174, 3.4040157350707245, 3.3744586988511474, 3.464649331601326, 3.6883495509483737, 3.431500545850066, 3.494070029161252, 3.6126998639519536, 3.580624797682429, 3.4359684103467387, 3.4188529342003493], "type": "scatter"}, {"hovertemplate": "나 상권의 한 분기<extra><\/extra>", "marker": {"color": "#5F86C2", "opacity": 0.85, "size": 9}, "mode": "markers", "name": "나 상권", "x": [0.3183024669109625, 0.32396581451011575, 0.26644524820731125, 0.30327863533881244, 0.2857518322680176, 0.29169069662010405, 0.35713145181851275, 0.2917362863633836, 0.3188617403269068, 0.3509536453584111, 0.29957398485398445, 0.3160904317645544, 0.32386624501373185, 0.3222323620989272], "y": [3.1833151027941953, 3.2664976179512206, 3.1465659653504727, 3.1191343991777756, 3.183374997658736, 3.165377930469162, 3.3367471261138797, 3.259576943679949, 3.284470554650337, 3.2890872200416545, 3.188362562971323, 3.266323860830083, 3.2529328777764044, 3.291289072076327], "type": "scatter"}, {"hovertemplate": "다 상권의 한 분기<extra><\/extra>", "marker": {"color": "#9B7FC4", "opacity": 0.85, "size": 9}, "mode": "markers", "name": "다 상권", "x": [0.41767189379477043, 0.44335366462920145, 0.4703482907079653, 0.3963518212148021, 0.42710985136363633, 0.40378423482115544, 0.42445439439290406, 0.3784481915252451, 0.39972444412240643, 0.4131331409518426, 0.4514567355235143, 0.4600827702608946, 0.37367652726305106, 0.39218751719045325], "y": [2.974895231271937, 2.9251107376047205, 3.0879560370178707, 2.8694614816038624, 3.0356022732279775, 2.9325797464562355, 2.947893391046183, 2.7986054181757867, 2.8726084511658048, 3.0042025210687044, 3.0292603065466026, 3.0630808454166267, 2.819394340606027, 2.854961532755128], "type": "scatter"}, {"hovertemplate": "라 상권의 한 분기<extra><\/extra>", "marker": {"color": "#C77A96", "opacity": 0.85, "size": 9}, "mode": "markers", "name": "라 상권", "x": [0.5130950520211998, 0.481007649989713, 0.5195967486186508, 0.5044746571958953, 0.5608144721666578, 0.5428580975945407, 0.5191549735446523, 0.543393335814357, 0.5081045656900398, 0.5568244225449431, 0.5198110153764931, 0.5404183823963145, 0.47481873641367794, 0.5321338017107451], "y": [2.543493960599512, 2.4234580327200845, 2.6334857516941104, 2.5553225226469354, 2.788808950718916, 2.8353837436268328, 2.6057097562722835, 2.693661495283747, 2.622204807511362, 2.7924888167144357, 2.64057494590949, 2.705042307155545, 2.540543104279797, 2.7148235473260787], "type": "scatter"}, {"hoverinfo": "skip", "line": {"color": "#2F6DB5", "width": 4}, "mode": "lines", "name": "between", "x": [0.16529237057512383, 0.5808144721666578], "y": [3.581749942948097, 2.5483381124206987], "type": "scatter"}, {"hoverinfo": "skip", "line": {"color": "#C2334D", "width": 4}, "mode": "lines", "name": "within", "visible": false, "x": [0.18529237057512382, 0.26690753359440866], "y": [3.3868898406701646, 3.688170800059377], "type": "scatter"}, {"hoverinfo": "skip", "line": {"color": "#C2334D", "width": 4}, "mode": "lines", "name": "within", "visible": false, "x": [0.26644524820731125, 0.35713145181851275], "y": [3.138533323512214, 3.321932404432377], "type": "scatter"}, {"hoverinfo": "skip", "line": {"color": "#C2334D", "width": 4}, "mode": "lines", "name": "within", "visible": false, "x": [0.37367652726305106, 0.4703482907079653], "y": [2.821478200269408, 3.0887373766109434], "type": "scatter"}, {"hoverinfo": "skip", "line": {"color": "#C2334D", "width": 4}, "mode": "lines", "name": "within", "visible": false, "x": [0.47481873641367794, 0.5608144721666578], "y": [2.457136841597127, 2.803550587443655], "type": "scatter"}], "layout": {"template": {"data": {"histogram2dcontour": [{"type": "histogram2dcontour", "colorbar": {"outlinewidth": 0, "ticks": ""}, "colorscale": [[0.0, "#0d0887"], [0.1111111111111111, "#46039f"], [0.2222222222222222, "#7201a8"], [0.3333333333333333, "#9c179e"], [0.4444444444444444, "#bd3786"], [0.5555555555555556, "#d8576b"], [0.6666666666666666, "#ed7953"], [0.7777777777777778, "#fb9f3a"], [0.8888888888888888, "#fdca26"], [1.0, "#f0f921"]]}], "choropleth": [{"type": "choropleth", "colorbar": {"outlinewidth": 0, "ticks": ""}}], "histogram2d": [{"type": "histogram2d", "colorbar": {"outlinewidth": 0, "ticks": ""}, "colorscale": [[0.0, "#0d0887"], [0.1111111111111111, "#46039f"], [0.2222222222222222, "#7201a8"], [0.3333333333333333, "#9c179e"], [0.4444444444444444, "#bd3786"], [0.5555555555555556, "#d8576b"], [0.6666666666666666, "#ed7953"], [0.7777777777777778, "#fb9f3a"], [0.8888888888888888, "#fdca26"], [1.0, "#f0f921"]]}], "heatmap": [{"type": "heatmap", "colorbar": {"outlinewidth": 0, "ticks": ""}, "colorscale": [[0.0, "#0d0887"], [0.1111111111111111, "#46039f"], [0.2222222222222222, "#7201a8"], [0.3333333333333333, "#9c179e"], [0.4444444444444444, "#bd3786"], [0.5555555555555556, "#d8576b"], [0.6666666666666666, "#ed7953"], [0.7777777777777778, "#fb9f3a"], [0.8888888888888888, "#fdca26"], [1.0, "#f0f921"]]}], "heatmapgl": [{"type": "heatmapgl", "colorbar": {"outlinewidth": 0, "ticks": ""}, "colorscale": [[0.0, "#0d0887"], [0.1111111111111111, "#46039f"], [0.2222222222222222, "#7201a8"], [0.3333333333333333, "#9c179e"], [0.4444444444444444, "#bd3786"], [0.5555555555555556, "#d8576b"], [0.6666666666666666, "#ed7953"], [0.7777777777777778, "#fb9f3a"], [0.8888888888888888, "#fdca26"], [1.0, "#f0f921"]]}], "contourcarpet": [{"type": "contourcarpet", "colorbar": {"outlinewidth": 0, "ticks": ""}}], "contour": [{"type": "contour", "colorbar": {"outlinewidth": 0, "ticks": ""}, "colorscale": [[0.0, "#0d0887"], [0.1111111111111111, "#46039f"], [0.2222222222222222, "#7201a8"], [0.3333333333333333, "#9c179e"], [0.4444444444444444, "#bd3786"], [0.5555555555555556, "#d8576b"], [0.6666666666666666, "#ed7953"], [0.7777777777777778, "#fb9f3a"], [0.8888888888888888, "#fdca26"], [1.0, "#f0f921"]]}], "surface": [{"type": "surface", "colorbar": {"outlinewidth": 0, "ticks": ""}, "colorscale": [[0.0, "#0d0887"], [0.1111111111111111, "#46039f"], [0.2222222222222222, "#7201a8"], [0.3333333333333333, "#9c179e"], [0.4444444444444444, "#bd3786"], [0.5555555555555556, "#d8576b"], [0.6666666666666666, "#ed7953"], [0.7777777777777778, "#fb9f3a"], [0.8888888888888888, "#fdca26"], [1.0, "#f0f921"]]}], "mesh3d": [{"type": "mesh3d", "colorbar": {"outlinewidth": 0, "ticks": ""}}], "scatter": [{"fillpattern": {"fillmode": "overlay", "size": 10, "solidity": 0.2}, "type": "scatter"}], "parcoords": [{"type": "parcoords", "line": {"colorbar": {"outlinewidth": 0, "ticks": ""}}}], "scatterpolargl": [{"type": "scatterpolargl", "marker": {"colorbar": {"outlinewidth": 0, "ticks": ""}}}], "bar": [{"error_x": {"color": "#2a3f5f"}, "error_y": {"color": "#2a3f5f"}, "marker": {"line": {"color": "#E5ECF6", "width": 0.5}, "pattern": {"fillmode": "overlay", "size": 10, "solidity": 0.2}}, "type": "bar"}], "scattergeo": [{"type": "scattergeo", "marker": {"colorbar": {"outlinewidth": 0, "ticks": ""}}}], "scatterpolar": [{"type": "scatterpolar", "marker": {"colorbar": {"outlinewidth": 0, "ticks": ""}}}], "histogram": [{"marker": {"pattern": {"fillmode": "overlay", "size": 10, "solidity": 0.2}}, "type": "histogram"}], "scattergl": [{"type": "scattergl", "marker": {"colorbar": {"outlinewidth": 0, "ticks": ""}}}], "scatter3d": [{"type": "scatter3d", "line": {"colorbar": {"outlinewidth": 0, "ticks": ""}}, "marker": {"colorbar": {"outlinewidth": 0, "ticks": ""}}}], "scattermapbox": [{"type": "scattermapbox", "marker": {"colorbar": {"outlinewidth": 0, "ticks": ""}}}], "scatterternary": [{"type": "scatterternary", "marker": {"colorbar": {"outlinewidth": 0, "ticks": ""}}}], "scattercarpet": [{"type": "scattercarpet", "marker": {"colorbar": {"outlinewidth": 0, "ticks": ""}}}], "carpet": [{"aaxis": {"endlinecolor": "#2a3f5f", "gridcolor": "white", "linecolor": "white", "minorgridcolor": "white", "startlinecolor": "#2a3f5f"}, "baxis": {"endlinecolor": "#2a3f5f", "gridcolor": "white", "linecolor": "white", "minorgridcolor": "white", "startlinecolor": "#2a3f5f"}, "type": "carpet"}], "table": [{"cells": {"fill": {"color": "#EBF0F8"}, "line": {"color": "white"}}, "header": {"fill": {"color": "#C8D4E3"}, "line": {"color": "white"}}, "type": "table"}], "barpolar": [{"marker": {"line": {"color": "#E5ECF6", "width": 0.5}, "pattern": {"fillmode": "overlay", "size": 10, "solidity": 0.2}}, "type": "barpolar"}], "pie": [{"automargin": true, "type": "pie"}]}, "layout": {"autotypenumbers": "strict", "colorway": ["#636efa", "#EF553B", "#00cc96", "#ab63fa", "#FFA15A", "#19d3f3", "#FF6692", "#B6E880", "#FF97FF", "#FECB52"], "font": {"color": "#2a3f5f"}, "hovermode": "closest", "hoverlabel": {"align": "left"}, "paper_bgcolor": "white", "plot_bgcolor": "#E5ECF6", "polar": {"bgcolor": "#E5ECF6", "angularaxis": {"gridcolor": "white", "linecolor": "white", "ticks": ""}, "radialaxis": {"gridcolor": "white", "linecolor": "white", "ticks": ""}}, "ternary": {"bgcolor": "#E5ECF6", "aaxis": {"gridcolor": "white", "linecolor": "white", "ticks": ""}, "baxis": {"gridcolor": "white", "linecolor": "white", "ticks": ""}, "caxis": {"gridcolor": "white", "linecolor": "white", "ticks": ""}}, "coloraxis": {"colorbar": {"outlinewidth": 0, "ticks": ""}}, "colorscale": {"sequential": [[0.0, "#0d0887"], [0.1111111111111111, "#46039f"], [0.2222222222222222, "#7201a8"], [0.3333333333333333, "#9c179e"], [0.4444444444444444, "#bd3786"], [0.5555555555555556, "#d8576b"], [0.6666666666666666, "#ed7953"], [0.7777777777777778, "#fb9f3a"], [0.8888888888888888, "#fdca26"], [1.0, "#f0f921"]], "sequentialminus": [[0.0, "#0d0887"], [0.1111111111111111, "#46039f"], [0.2222222222222222, "#7201a8"], [0.3333333333333333, "#9c179e"], [0.4444444444444444, "#bd3786"], [0.5555555555555556, "#d8576b"], [0.6666666666666666, "#ed7953"], [0.7777777777777778, "#fb9f3a"], [0.8888888888888888, "#fdca26"], [1.0, "#f0f921"]], "diverging": [[0, "#8e0152"], [0.1, "#c51b7d"], [0.2, "#de77ae"], [0.3, "#f1b6da"], [0.4, "#fde0ef"], [0.5, "#f7f7f7"], [0.6, "#e6f5d0"], [0.7, "#b8e186"], [0.8, "#7fbc41"], [0.9, "#4d9221"], [1, "#276419"]]}, "xaxis": {"gridcolor": "white", "linecolor": "white", "ticks": "", "title": {"standoff": 15}, "zerolinecolor": "white", "automargin": true, "zerolinewidth": 2}, "yaxis": {"gridcolor": "white", "linecolor": "white", "ticks": "", "title": {"standoff": 15}, "zerolinecolor": "white", "automargin": true, "zerolinewidth": 2}, "scene": {"xaxis": {"backgroundcolor": "#E5ECF6", "gridcolor": "white", "linecolor": "white", "showbackground": true, "ticks": "", "zerolinecolor": "white", "gridwidth": 2}, "yaxis": {"backgroundcolor": "#E5ECF6", "gridcolor": "white", "linecolor": "white", "showbackground": true, "ticks": "", "zerolinecolor": "white", "gridwidth": 2}, "zaxis": {"backgroundcolor": "#E5ECF6", "gridcolor": "white", "linecolor": "white", "showbackground": true, "ticks": "", "zerolinecolor": "white", "gridwidth": 2}}, "shapedefaults": {"line": {"color": "#2a3f5f"}}, "annotationdefaults": {"arrowcolor": "#2a3f5f", "arrowhead": 0, "arrowwidth": 1}, "geo": {"bgcolor": "white", "landcolor": "#E5ECF6", "subunitcolor": "white", "showland": true, "showlakes": true, "lakecolor": "white"}, "title": {"x": 0.05}, "mapbox": {"style": "light"}}}, "font": {"family": "Noto Sans KR, Apple SD Gothic Neo, Malgun Gothic, sans-serif", "size": 14}, "margin": {"l": 8, "r": 16, "t": 16, "b": 8}, "hoverlabel": {"font": {"family": "Noto Sans KR, Apple SD Gothic Neo, Malgun Gothic, sans-serif", "size": 14}}, "xaxis": {"title": {"font": {"size": 13}, "text": "고객층 집중도 →"}, "showticklabels": false, "zeroline": false, "showgrid": false, "fixedrange": true}, "yaxis": {"title": {"font": {"size": 13}, "text": "다음 분기 폐업률 →"}, "showticklabels": false, "zeroline": false, "showgrid": false, "fixedrange": true}, "paper_bgcolor": "rgba(0,0,0,0)", "plot_bgcolor": "rgba(0,0,0,0)", "showlegend": false, "height": 360}}}};
+const $ = s => document.querySelector(s);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmt = n => n.toLocaleString('ko-KR');
+const AGE_COL = ['#9DB9DA','#C2334D','#E5A3B1','#5F86C2','#8C97AB','#C7B394'];
+
+/* text */
+$('#venue').textContent = D.paper.venue + ' · ' + D.paper.affil;
+$('#ptitle').textContent = D.paper.title + ': ' + D.paper.subtitle;
+$('#pauth').textContent = D.paper.authors;
+$('#ack').textContent = D.paper.ack;
+$('#avgCust').textContent = D.sample.mean_cust_hhi.toFixed(3);
+$('#avgTime').textContent = D.sample.mean_time_hhi.toFixed(3);
+$('#spear').textContent = D.fig1.spearman.toFixed(3).replace('-', '−');
+$('#betweenNum').textContent = D.between.toFixed(3).replace('-', '−');
+$('#mae').textContent = D.mae[0].toFixed(3) + '%p → ' + D.mae[1].toFixed(3) + '%p';
+const stats = [
+  [fmt(D.sample.obs), '분석 관측치'],
+  [fmt(D.sample.districts) + '곳', '서울 상권 · ' + D.sample.industries + '개 업종'],
+  [D.sample.quarters + '분기', '2021년 1분기 ~ 2025년 4분기'],
+  ['+0.142%p', '고객층 쏠림 1 SD당 폐업률', 'key']];
+$('#stats').innerHTML = stats.map(s => `<div class="stat ${s[2]||''}"><b>${esc(s[0])}</b><span>${esc(s[1])}</span></div>`).join('');
+const cite = `${D.paper.authors}, "${D.paper.title}: ${D.paper.subtitle}," ${D.paper.venue} 논문집, ${D.paper.year}.`;
+$('#citeText').textContent = cite;
+$('#copyBtn').addEventListener('click', async () => {
+  try { await navigator.clipboard.writeText(cite); $('#copyBtn').textContent = '복사했습니다'; }
+  catch(e) { $('#copyBtn').textContent = '직접 선택해 복사해 주세요'; }
+});
+const links = [];
+if (D.github) links.push(`<a class="btn primary" href="${esc(D.github)}">GitHub 코드 보기</a>`);
+links.push(`<a class="btn" href="https://data.seoul.go.kr/dataList/OA-15572/S/1/datasetView.do">추정매출 데이터</a>`);
+links.push(`<a class="btn" href="https://data.seoul.go.kr/dataList/OA-15577/S/1/datasetView.do">점포 데이터</a>`);
+$('#links').innerHTML = links.join('');
+$('#qrBox').innerHTML = D.qr
+  ? `<img src="${D.qr}" alt="이 페이지로 가는 QR코드"><div><b>휴대폰으로 열기</b><p class="small mute" style="margin:4px 0 0">카메라로 QR을 비추면 이 페이지가 열립니다.</p><p class="small" style="margin:6px 0 0;overflow-wrap:anywhere">${esc(D.page)}</p></div>`
+  : `<div class="ph">PAGE_URL을 넣으면<br>QR코드가<br>여기 생깁니다</div><div><b>휴대폰으로 열기</b><p class="small mute" style="margin:4px 0 0">노트북 설정 셀의 PAGE_URL에 이 페이지 주소를 넣고 다시 실행하면 QR코드가 들어갑니다.</p></div>`;
+
+/* hero crowd */
+const N = 120, COLS = 15, ROWS = 8;
+const order = Array.from({length:N}, (_, i) => i);
+let seed = 11; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+for (let i = N - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [order[i], order[j]] = [order[j], order[i]]; }
+const CROWD = {even:[20,20,20,20,20,20], skew:[5,70,15,12,10,8]};
+const svg = $('#crowdSvg');
+svg.innerHTML = Array.from({length:N}, (_, i) => {
+  const c = i % COLS, r = Math.floor(i / COLS);
+  return `<circle cx="${22 + c*39.7}" cy="${22 + r*39.4}" r="14" data-i="${i}"></circle>`;
+}).join('');
+const dots = [...svg.querySelectorAll('circle')];
+const hhiOf = w => { const t = w.reduce((a,b)=>a+b,0); return w.reduce((a,b)=>a+(b/t)**2,0); };
+function crowd(mode){
+  const w = CROWD[mode], t = w.reduce((a,b)=>a+b,0);
+  const counts = w.map(x => Math.round(x / t * N)); counts[1] += N - counts.reduce((a,b)=>a+b,0);
+  const groupOf = []; counts.forEach((c, g) => { for (let k = 0; k < c; k++) groupOf.push(g); });
+  order.forEach((pos, k) => {
+    const d = dots[pos]; d.style.transitionDelay = (rnd() * 0.5).toFixed(2) + 's';
+    d.setAttribute('fill', AGE_COL[groupOf[k]]);
+  });
+  $('#crowdHHI').textContent = hhiOf(w).toFixed(3);
+  $('#crowdLegend').innerHTML = D.ages.map((a, g) => `<span><i style="background:${AGE_COL[g]}"></i>${esc(a)} ${Math.round(w[g]/t*100)}%</span>`).join('');
+  document.querySelectorAll('[data-crowd]').forEach(b => b.setAttribute('aria-pressed', b.dataset.crowd === mode));
+}
+document.querySelectorAll('[data-crowd]').forEach(b => b.addEventListener('click', () => crowd(b.dataset.crowd)));
+crowd('even');
+
+/* HHI playground */
+let W = D.presets['평균 수준 상권'].slice();
+$('#presets').innerHTML = Object.keys(D.presets).map(k => `<button type="button" class="chip" data-p="${esc(k)}">${esc(k)}</button>`).join('');
+$('#sliders').innerHTML = D.ages.map((a, g) => `<div class="row"><label for="s${g}"><i style="display:inline-block;width:10px;height:10px;border-radius:50%;background:${AGE_COL[g]};margin-right:6px"></i>${esc(a)}</label><input type="range" id="s${g}" min="0" max="100" value="${W[g]}"><output id="o${g}"></output></div>`).join('');
+const marks = [[1/6,'고르게 0.167'],[D.sample.mean_cust_hhi,'서울 평균'],[1,'한 그룹만 1.0']];
+const pos = h => ((h - 1/6) / (1 - 1/6) * 100);
+$('#gauge').insertAdjacentHTML('afterbegin', marks.map((m, i) => `<div class="tick" style="left:${pos(m[0])}%"></div><div class="tl${i === 1 ? ' up' : ''}" style="left:${Math.min(Math.max(pos(m[0]),8),92)}%">${esc(m[1])}</div>`).join(''));
+function play(){
+  const t = W.reduce((a,b)=>a+b,0) || 1, h = hhiOf(W.map(x => x || 0.0001));
+  D.ages.forEach((a, g) => $('#o'+g).textContent = Math.round(W[g]/t*100) + '%');
+  $('#stackBar').innerHTML = W.map((x, g) => `<div style="flex-grow:${x};background:${AGE_COL[g]}"></div>`).join('');
+  $('#hhiVal').textContent = h.toFixed(3);
+  $('#hhiWord').textContent = h < 0.22 ? '고르게 분산된 손님' : h < 0.42 ? '서울에서 흔한 수준의 쏠림' : '한 연령대에 크게 쏠림';
+  $('#ptr').style.left = pos(h) + '%';
+}
+D.ages.forEach((a, g) => $('#s'+g).addEventListener('input', e => { W[g] = +e.target.value; play(); }));
+document.querySelectorAll('[data-p]').forEach(b => b.addEventListener('click', () => {
+  W = D.presets[b.dataset.p].slice(); D.ages.forEach((a, g) => $('#s'+g).value = W[g]); play();
+}));
+play();
+
+/* calculator */
+const B = 0.142, LO = 0.075, HI = 0.209, M = D.sample.mean_closure, SMIN = 2.8, SMAX = 3.5;
+const sp = v => ((v - SMIN) / (SMAX - SMIN) * 100);
+$('#avgBar').style.left = sp(M) + '%';
+$('#scale').insertAdjacentHTML('beforeend', `<div class="lab" style="left:${sp(M)}%;top:-14px">서울 평균 ${M.toFixed(2)}%</div>`);
+$('#scale').insertAdjacentHTML('beforeend', [2.8,3.0,3.2,3.4].map(v => `<div class="lab" style="left:${sp(v)}%">${v.toFixed(1)}%</div>`).join(''));
+function calc(){
+  const x = +$('#sd').value, r = M + B*x, a = M + Math.min(LO*x, HI*x), b = M + Math.max(LO*x, HI*x);
+  $('#sdLabel').textContent = x === 0 ? '평소와 같음' : (x > 0 ? '평소보다 +' : '평소보다 −') + Math.abs(x).toFixed(1) + ' 표준편차';
+  $('#res').textContent = r.toFixed(2) + '%';
+  const d = r - M;
+  $('#resSub').innerHTML = `서울 평균 ${M.toFixed(2)}% 대비 <b>${d >= 0 ? '+' : '−'}${Math.abs(d).toFixed(3)}%p</b> (${d >= 0 ? '+' : '−'}${Math.abs(d/M*100).toFixed(1)}%)<br><span class="small mute">95% 신뢰구간 ${a.toFixed(2)}% ~ ${b.toFixed(2)}%</span>`;
+  $('#dot').style.left = sp(r) + '%';
+  $('#ciBar').style.left = sp(a) + '%'; $('#ciBar').style.width = Math.max(sp(b) - sp(a), 0.8) + '%';
+}
+$('#sd').addEventListener('input', calc); calc();
+
+/* plots */
+const probe = document.createElement('i'); probe.style.display = 'none'; document.body.appendChild(probe);
+const css = n => { probe.style.color = `var(${n})`; return getComputedStyle(probe).color; };
+const CFG = {displayModeBar:false, responsive:true};
+const ready = typeof Plotly !== 'undefined';
+if (!ready) document.querySelectorAll('.plot').forEach(p => p.innerHTML = '<p class="mute" style="padding:24px">그림을 불러오지 못했습니다. 인터넷 연결을 확인해 주세요.</p>');
+let modelKey = 'm2', flipMode = 'between';
+const MODEL_KEYS = ['m1','m2','m3'];
+function theme(){
+  if (!ready) return;
+  const ink = css('--ink'), mute = css('--mute'), line = css('--line'), card = css('--card');
+  ['fig1','fig2','fig3'].forEach(id => Plotly.relayout(id, {'font.color': ink, 'xaxis.gridcolor': line, 'yaxis.gridcolor': line, 'hoverlabel.bgcolor': card, 'hoverlabel.font.color': ink}));
+  Plotly.restyle('fig2', {'marker.line.color': card});
+}
+function setModel(k){
+  modelKey = k;
+  if (ready) Plotly.restyle('fig2', {visible: MODEL_KEYS.map(m => m === k)});
+  document.querySelectorAll('[data-m]').forEach(b => b.setAttribute('aria-pressed', b.dataset.m === k));
+  const row = D.table[k][0];
+  $('#readout').innerHTML = `고객층 집중도 <b>${row.b >= 0 ? '+' : ''}${row.b.toFixed(3)}%p</b> · 95% CI ${row.lo.toFixed(3)}~${row.hi.toFixed(3)} · 관측치 ${fmt(D.models[k].obs)}`;
+}
+$('#modelSeg').innerHTML = MODEL_KEYS.map(k => `<button type="button" data-m="${k}" aria-pressed="false">${esc(D.models[k].name)}</button>`).join('');
+document.querySelectorAll('[data-m]').forEach(b => b.addEventListener('click', () => setModel(b.dataset.m)));
+const FLIP_TEXT = {
+  between: '상권끼리 나란히 놓고 보면 파란 선처럼 <b>쏠린 상권일수록 덜 닫는</b> 것처럼 보입니다. 대학가처럼 원래 한 연령층 위주인 상권이 오히려 안정적이기 때문입니다.',
+  within: '각 상권을 자기 자신과 비교하면 빨간 선처럼 방향이 뒤집힙니다. <b>같은 상권 안에서 손님이 평소보다 한쪽으로 쏠린 분기</b> 뒤에 폐업이 늘어납니다. 이 차이를 가려내는 것이 고정효과 모형입니다.'};
+function setFlip(m){
+  flipMode = m;
+  if (ready) { const n = D.figs.fig3.data.length; Plotly.restyle('fig3', {visible: D.figs.fig3.data.map(t => t.name === 'between' ? m === 'between' : t.name === 'within' ? m === 'within' : true)}); }
+  document.querySelectorAll('[data-flip]').forEach(b => b.setAttribute('aria-pressed', b.dataset.flip === m));
+  $('#fnB').classList.toggle('on', m === 'between'); $('#fnW').classList.toggle('on', m === 'within');
+  $('#flipText').innerHTML = FLIP_TEXT[m];
+}
+document.querySelectorAll('[data-flip]').forEach(b => b.addEventListener('click', () => setFlip(b.dataset.flip)));
+if (ready) {
+  ['fig1','fig2','fig3'].forEach(id => Plotly.newPlot(id, D.figs[id].data, D.figs[id].layout, CFG));
+  theme();
+  const tobs = new MutationObserver(theme); tobs.observe(document.documentElement, {attributes:true, attributeFilter:['data-theme']});
+  matchMedia('(prefers-color-scheme: dark)').addEventListener('change', theme);
+}
+setModel('m2'); setFlip('between');
+}
+</script>
+</body>
+</html>

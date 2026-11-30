@@ -1,0 +1,26 @@
+﻿variable,korean_name,definition,role
+time_hhi,시간대 매출 집중도,시간대 매출 비중 제곱의 합,핵심
+age_hhi,연령대 매출 집중도,연령정보가 있는 매출 안에서 비중 제곱의 합,핵심
+time_duration_concentration,시간길이 보정 편중도,sum(p²/(시간길이/24))-1,추가
+sales_cv4,최근 4분기 매출 변동성,연속 4분기의 표본표준편차/평균,핵심
+overheat_qoq_pp,전분기 과열 신호,"점포 증가율-매출 증가율, %p",핵심
+overheat_yoy_pp,전년동기 과열 신호,"전년동기 점포 증가율-매출 증가율, %p",핵심
+time_entropy,시간대 매출 다양성,정규화 Shannon entropy,추가
+age_entropy,연령대 매출 다양성,정규화 Shannon entropy,추가
+time_effective_bins,유효 시간 구간 수,1/시간대 HHI,추가
+age_effective_groups,유효 연령 집단 수,1/연령대 HHI,추가
+time_peak_share,최대 시간대 의존도,가장 큰 시간대 매출 비중,추가
+night_share,야간 매출 비중,00~06 및 21~24 매출 비중 합,추가
+day_hhi,요일 집중도,7개 요일별 매출 비중 HHI,추가
+weekend_daily_ratio,주말 일평균 매출 강도,주말 일평균/평일 일평균,추가
+time_js_change,시간 구조 변화,전분기와 현재 시간 비중의 JS divergence,추가
+age_js_change,연령 구조 변화,전분기와 현재 연령 비중의 JS divergence,추가
+time_count_hhi,거래건수의 시간대 집중도,시간대 거래건수 비중 HHI,추가
+amount_count_hhi_gap,금액과 건수의 집중도 차이,금액 HHI-건수 HHI,추가
+age_coverage,연령정보 포착률,연령별 매출 합계/전체 매출,품질
+mean_ticket,거래당 평균 금액,매출액/거래건수,추가
+franchise_share_proxy,프랜차이즈 비중 참고값,프랜차이즈/유사업종점포수,분모 확인 필요
+area_industry_hhi,상권 업종 구성 집중도,관측된 업종별 점포 비중 HHI,추가
+close_h1,다음 분기 폐업률,정확히 다음 분기의 원자료 제공 폐업률,결과
+close_h2,두 분기 뒤 폐업률,정확히 두 분기 뒤의 원자료 제공 폐업률,결과
+close_h4,네 분기 뒤 폐업률,정확히 네 분기 뒤의 원자료 제공 폐업률,결과

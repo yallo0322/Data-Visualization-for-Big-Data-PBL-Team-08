@@ -1,0 +1,17 @@
+﻿dataset,check,count,explanation
+stores,published_close: above_100,204,서울시 상권분석서비스(점포-상권)_2024년.zip::서울시 상권분석서비스(점포-상권)_2024년.csv
+stores,published_open: above_100,4,서울시 상권분석서비스(점포-상권)_2024년.zip::서울시 상권분석서비스(점포-상권)_2024년.csv
+stores,published_close: above_100,144,서울시 상권분석서비스(점포-상권)_2025년.zip::서울시 상권분석서비스(점포-상권)_2025년.csv
+stores,published_open: above_100,5,서울시 상권분석서비스(점포-상권)_2025년.zip::서울시 상권분석서비스(점포-상권)_2025년.csv
+stores,published_close: above_100,117,서울시_상권분석서비스(점포-상권)_2021년.zip::서울시_상권분석서비스(점포-상권)_2021년.csv
+stores,published_close: above_100,120,서울시_상권분석서비스(점포-상권)_2022년.zip::서울시_상권분석서비스(점포-상권)_2022년.csv
+stores,published_open: above_100,2,서울시_상권분석서비스(점포-상권)_2022년.zip::서울시_상권분석서비스(점포-상권)_2022년.csv
+stores,published_close: above_100,138,서울시_상권분석서비스(점포-상권)_2023년.zip::서울시_상권분석서비스(점포-상권)_2023년.csv
+stores,published_open: above_100,3,서울시_상권분석서비스(점포-상권)_2023년.zip::서울시_상권분석서비스(점포-상권)_2023년.csv
+sales,exact_duplicates_removed,0,값이 완전히 같은 중복만 제거했어요.
+stores,exact_duplicates_removed,0,값이 완전히 같은 중복만 제거했어요.
+stores,stores_plus_franchise_not_equal_similar,0,이 관계를 가정하지 않고 실제 값으로 검사했어요.
+merge,sales_without_store_match,0,매출 자료에 대응하는 점포 행이 없는 경우예요.
+sales,time_coverage_outside_0_99_to_1_01,0,시간대 합계가 전체 매출과 약 1% 이상 차이 나는 행이에요.
+sales,age_coverage_above_1_01,0,연령별 합계가 전체 매출보다 큰 사례를 확인해야 해요.
+panel,missing_future_h1,21535,미래 행이 없는 것은 폐업했다는 뜻이 아니에요.
